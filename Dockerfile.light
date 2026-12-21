@@ -3,7 +3,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY *.go ./
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/edge-probe . \
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/sw-worker . \
  && CGO_ENABLED=1 GOBIN=/out go install github.com/BishopFox/jsluice/cmd/jsluice@latest \
  && CGO_ENABLED=0 GOBIN=/out go install github.com/denandz/sourcemapper@latest
 
@@ -34,16 +34,17 @@ RUN set -eu; \
     chmod +x /usr/local/bin/httpx /usr/local/bin/nuclei /usr/local/bin/subfinder /usr/local/bin/katana /usr/local/bin/ffuf /usr/local/bin/gobuster /usr/local/bin/trufflehog /usr/local/bin/gitleaks /usr/local/bin/gau /usr/local/bin/crane; \
     rm -rf /tmp/dl
 
-COPY --from=gobuild /out/edge-probe /out/jsluice /out/sourcemapper /usr/local/bin/
+COPY --from=gobuild /out/sw-worker /out/jsluice /out/sourcemapper /usr/local/bin/
 
 RUN git clone --depth 1 https://github.com/projectdiscovery/nuclei-templates.git /opt/nuclei-templates \
  && ln -sfn /opt/nuclei-templates /root/nuclei-templates
 
 COPY sw_verify_cred.py /usr/local/bin/sw-verify-cred
-RUN chmod +x /usr/local/bin/sw-verify-cred /usr/local/bin/edge-probe
+COPY sw_harvest_secrets.py /usr/local/bin/sw-harvest-secrets
+RUN chmod +x /usr/local/bin/sw-verify-cred /usr/local/bin/sw-harvest-secrets /usr/local/bin/sw-worker
 
 ENV NUCLEI_TEMPLATES_DIR=/opt/nuclei-templates \
     WORKER_QUIET=1
 
 WORKDIR /work
-ENTRYPOINT ["/usr/local/bin/edge-probe"]
+ENTRYPOINT ["/usr/local/bin/sw-worker"]
