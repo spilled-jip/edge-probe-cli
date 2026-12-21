@@ -1,4 +1,4 @@
-name: Publish Runtime
+name: Build Worker Images
 
 on:
   push:
@@ -8,8 +8,9 @@ on:
       - "go.mod"
       - "go.sum"
       - "sw_verify_cred.py"
+      - "sw_harvest_secrets.py"
       - "Dockerfile.*"
-      - ".github/workflows/publish-runtime.yml"
+      - ".github/workflows/build.yml"
   workflow_dispatch:
 
 permissions:
